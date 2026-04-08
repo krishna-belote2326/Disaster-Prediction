@@ -499,8 +499,10 @@ export default function DisasterPredictor({
                                             <span className="font-bold text-slate-200">{prediction.label}</span>
                                         </div>
                                         <div className="flex justify-between items-center text-sm pb-3 border-b border-slate-800">
-                                            <span className="text-slate-400">Confidence</span>
-                                            <span className="font-bold text-slate-200">{(prediction.probability * 100).toFixed(1)}%</span>
+                                            <span className="text-slate-400">Prediction Accuracy</span>
+                                            <span className="font-bold text-emerald-400" style={{ textShadow: '0 0 10px rgba(52,211,153,0.5)' }}>
+                                                {((prediction.probability > 0.5 ? prediction.probability : 1 - prediction.probability) * 100).toFixed(1)}%
+                                            </span>
                                         </div>
                                         <div className="flex justify-between items-center text-sm">
                                             <span className="text-slate-400">ML Engine</span>

@@ -193,9 +193,9 @@ def train_tsunami():
     print("  TRAINING: Tsunami Risk Model")
     print("=" * 55)
     df = pd.read_csv('datasets/tsunami_dataset.csv')
-    df = df.dropna(subset=['EQ_MAGNITUDE', 'EQ_DEPTH'])
+    df = df.dropna(subset=['EQ_MAGNITUDE', 'EQ_DEPTH', 'LATITUDE', 'LONGITUDE'])
 
-    features = ['EQ_MAGNITUDE', 'EQ_DEPTH']
+    features = ['EQ_MAGNITUDE', 'EQ_DEPTH', 'LATITUDE', 'LONGITUDE']
     X = df[features].copy()
 
     # Target: earthquake magnitude >= 7.0 triggers tsunami risk
