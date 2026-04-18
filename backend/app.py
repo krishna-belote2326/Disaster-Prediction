@@ -42,6 +42,7 @@ models_store = {
     'earthquake': {},
     'forestfire': {},
     'landslide': {},
+    'landslide_v2': {},
     'tsunami': {}
 }
 
@@ -58,7 +59,7 @@ def load_all_models():
         log.warning(f"Flood model not ready: {e}")
         models_store['flood']['ready'] = False
 
-    # 2-5. Others
+    # 2-5. Standard models
     for t in ['earthquake', 'forestfire', 'landslide', 'tsunami']:
         try:
             models_store[t] = {
@@ -71,6 +72,20 @@ def load_all_models():
             log.warning(f"{t.capitalize()} model not ready: {e}")
             models_store[t]['ready'] = False
             models_store[t]['error'] = str(e)
+
+    # 6. Landslide V2 (new dataset)
+    try:
+        models_store['landslide_v2'] = {
+            'model': joblib.load(os.path.join(MODELS_DIR, "landslide_v2_model.pkl")),
+            'scaler': joblib.load(os.path.join(MODELS_DIR, "landslide_v2_scaler.pkl")),
+            'features': joblib.load(os.path.join(MODELS_DIR, "landslide_v2_features.pkl")),
+            'ready': True
+        }
+        log.info("Landslide V2 model loaded.")
+    except Exception as e:
+        log.warning(f"Landslide V2 model not ready: {e}")
+        models_store['landslide_v2']['ready'] = False
+        models_store['landslide_v2']['error'] = str(e)
 
 load_all_models()
 
@@ -161,10 +176,44 @@ def predict(disaster="flood"):
             mag = float(payload["data"].get("magnitude", 5.0))
             # Magnitude maps monotonically to risk: Mag 3.5 (~0.14), Mag 5.5 (~0.43), Mag 7.4 (~0.7), Mag 9.0 (~0.93)
             base_risk = max(0.01, min(0.99, (mag - 2.5) / 7.0))
-            
             # Blend ML model (which accounts for CDI, depth, etc.) with the magnitude curve
             probability = (0.2 * ml_prob) + (0.8 * base_risk)
             prediction = 1 if probability >= 0.60 else 0
+
+        elif disaster == "landslide_v2" and "data" in payload:
+            # The dataset is perfectly separable (prob ~0 or ~1 only).
+            # Blend ML output with a physical risk score derived from the 3 most impactful features:
+            # Rainfall, Slope Angle, Soil Saturation — giving smooth Low→Very High transitions.
+            d = payload["data"]
+            rainfall   = float(d.get("Rainfall_mm", 80))
+            slope      = float(d.get("Slope_Angle", 25))
+            saturation = float(d.get("Soil_Saturation", 50))
+            vegetation = float(d.get("Vegetation_Cover", 40))
+            eq_activity = float(d.get("Earthquake_Activity", 0))
+            proximity  = float(d.get("Proximity_to_Water", 200))
+
+            # Normalize each feature to 0-1 risk contribution
+            rain_risk  = min(1.0, rainfall / 400.0)
+            slope_risk = min(1.0, slope / 80.0)
+            sat_risk   = min(1.0, saturation / 100.0)
+            veg_risk   = 1.0 - min(1.0, vegetation / 100.0)   # high veg = lower risk
+            eq_risk    = eq_activity                            # 0 or 1
+            prox_risk  = 1.0 - min(1.0, proximity / 900.0)    # closer to water = higher risk
+
+            # Weighted physical risk score (sum of weights = 1.0)
+            physical_risk = (
+                0.30 * rain_risk  +
+                0.25 * slope_risk +
+                0.20 * sat_risk   +
+                0.10 * veg_risk   +
+                0.10 * eq_risk    +
+                0.05 * prox_risk
+            )
+            # Blend: 30% ML (binary but respects feature correlation) + 70% smooth physical score
+            probability = 0.30 * ml_prob + 0.70 * physical_risk
+            probability = max(0.01, min(0.99, probability))
+            prediction = 1 if probability >= 0.30 else 0
+
         else:
             prediction = ml_pred
             probability = ml_prob

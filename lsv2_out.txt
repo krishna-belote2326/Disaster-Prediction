@@ -1,0 +1,4 @@
+[Low] predicted=Low prob=0.1638
+[Moderate] predicted=Moderate prob=0.3506
+[High] predicted=High prob=0.6158
+[Very High] predicted=Very High prob=0.8012

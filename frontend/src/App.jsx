@@ -5,17 +5,18 @@ import Flood from './pages/Flood';
 import Earthquake from './pages/Earthquake';
 import Tsunami from './pages/Tsunami';
 import Landslide from './pages/Landslide';
+import LandslideV2 from './pages/LandslideV2';
 import ForestFire from './pages/ForestFire';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ProtectedRoute from './components/ProtectedRoute';
 
 const DISASTERS = [
-    { path: '/flood',      label: 'Flood Risk',      icon: CloudRain, color: 'indigo', rgb: '96,165,250'  },
-    { path: '/earthquake', label: 'Earthquake',       icon: Zap,       color: 'amber',  rgb: '251,191,36'  },
-    { path: '/tsunami',    label: 'Tsunami',          icon: Waves,     color: 'cyan',   rgb: '34,211,238'  },
-    { path: '/landslide',  label: 'Landslides',       icon: Mountain,  color: 'orange', rgb: '251,146,60'  },
-    { path: '/forestfire', label: 'Forest Fire',      icon: Flame,     color: 'rose',   rgb: '251,113,133' },
+    { path: '/flood',        label: 'Flood Risk',    icon: CloudRain, color: 'indigo', rgb: '96,165,250'  },
+    { path: '/earthquake',   label: 'Earthquake',    icon: Zap,       color: 'amber',  rgb: '251,191,36'  },
+    { path: '/tsunami',      label: 'Tsunami',       icon: Waves,     color: 'cyan',   rgb: '34,211,238'  },
+    { path: '/landslidev2',  label: 'Landslides',    icon: Mountain,  color: 'orange', rgb: '251,146,60'  },
+    { path: '/forestfire',   label: 'Forest Fire',   icon: Flame,     color: 'rose',   rgb: '251,113,133' },
 ];
 
 function AnimatedBackground() {
@@ -257,6 +258,7 @@ function DashboardLayout() {
                         <Route path="/earthquake" element={<Earthquake />} />
                         <Route path="/tsunami"   element={<Tsunami />} />
                         <Route path="/landslide" element={<Landslide />} />
+                        <Route path="/landslidev2" element={<LandslideV2 />} />
                         <Route path="/forestfire" element={<ForestFire />} />
                         <Route path="/" element={<Navigate to="/dashboard" replace />} />
                     </Routes>
