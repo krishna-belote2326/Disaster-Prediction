@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}Forest Fire Detection - Home{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <!-- Main Upload Card -->
+        <div class="card mb-4">
+            <div class="card-header text-center">
+                <h2><i class="fas fa-fire fire-icon"></i> Forest Fire Detection System</h2>
+                <p class="mb-0">Upload an image to detect forest fires using interpretable AI</p>
+            </div>
+            <div class="card-body p-4">
+                {% if not model_loaded %}
+                <div class="alert alert-warning" role="alert">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Model Not Loaded!</strong> 
+                    Please train the model first by running <code>python train_model.py</code>
+                </div>
+                {% endif %}
+
+                <!-- File Upload Area -->
+                <div class="drag-area mb-4" id="dragArea">
+                    <i class="fas fa-cloud-upload-alt fa-3x mb-3 text-muted"></i>
+                    <h5>Drag & Drop your image here</h5>
+                    <p class="text-muted">or click to browse</p>
+                    <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                    <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('fileInput').click()">
+                        <i class="fas fa-folder-open"></i> Browse Files
+                    </button>
+                </div>
+
+                <!-- Image Preview -->
+                <div id="imagePreview" class="text-center mb-4" style="display: none;">
+                    <img id="previewImg" class="preview-image" alt="Preview">
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-primary" id="predictBtn" {% if not model_loaded %}disabled{% endif %}>
+                            <i class="fas fa-search"></i> Detect Fire
+                        </button>
+                        <button type="button" class="btn btn-secondary ms-2" id="clearBtn">
+                            <i class="fas fa-times"></i> Clear
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Loading -->
+                <div id="loading" class="text-center loading">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Analyzing image...</p>
+                </div>
+
+                <!-- Results -->
+                <div id="results" style="display: none;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-chart-line"></i> Detection Results</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="predictionResult"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Model Information Card -->
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> About the Model</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-brain"></i> Interpretable AI</h6>
+                        <p>Uses Decision Trees and Logistic Regression for transparent, explainable predictions.</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-eye"></i> Computer Vision</h6>
+                        <p>Analyzes color patterns, textures, and edge features to identify fire characteristics.</p>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-chart-bar"></i> Feature Analysis</h6>
+                        <p>Extracts 353 interpretable features including HOG, color histograms, and fire-specific patterns.</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-shield-alt"></i> Reliable Detection</h6>
+                        <p>Trained on comprehensive wildfire dataset with balanced accuracy and precision.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dragArea = document.getElementById('dragArea');
+    const fileInput = document.getElementById('fileInput');
+    const imagePreview = document.getElementById('imagePreview');
+    const previewImg = document.getElementById('previewImg');
+    const predictBtn = document.getElementById('predictBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const loading = document.getElementById('loading');
+    const results = document.getElementById('results');
+
+    // Drag and drop functionality
+    dragArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dragArea.classList.add('dragover');
+    });
+
+    dragArea.addEventListener('dragleave', () => {
+        dragArea.classList.remove('dragover');
+    });
+
+    dragArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragArea.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            handleFile(files[0]);
+        }
+    });
+
+    // File input change
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handleFile(e.target.files[0]);
+        }
+    });
+
+    // Handle file selection
+    function handleFile(file) {
+        if (!file.type.startsWith('image/')) {
+            alert('Please select an image file.');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            previewImg.src = e.target.result;
+            imagePreview.style.display = 'block';
+            results.style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // Predict button click
+    predictBtn.addEventListener('click', () => {
+        const file = fileInput.files[0];
+        if (!file) {
+            alert('Please select an image first.');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        loading.classList.add('show');
+        results.style.display = 'none';
+
+        fetch('/upload', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            loading.classList.remove('show');
+            displayResults(data);
+        })
+        .catch(error => {
+            loading.classList.remove('show');
+            alert('Error: ' + error.message);
+        });
+    });
+
+    // Clear button click
+    clearBtn.addEventListener('click', () => {
+        fileInput.value = '';
+        imagePreview.style.display = 'none';
+        results.style.display = 'none';
+    });
+
+    // Display results
+    function displayResults(data) {
+        const resultDiv = document.getElementById('predictionResult');
+        
+        if (data.error) {
+            resultDiv.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i> ${data.error}
+                </div>
+            `;
+        } else {
+            const isFireDetected = data.prediction === 'Fire';
+            const alertClass = isFireDetected ? 'alert-danger' : 'alert-success';
+            const icon = isFireDetected ? 'fas fa-fire fire-icon' : 'fas fa-check-circle forest-icon';
+            
+            resultDiv.innerHTML = `
+                <div class="alert ${alertClass}">
+                    <h5><i class="${icon}"></i> ${data.prediction} Detected</h5>
+                    <p><strong>Confidence:</strong> ${(data.confidence * 100).toFixed(1)}%</p>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Probability Breakdown</h6>
+                        <div class="progress mb-2">
+                            <div class="progress-bar bg-danger" style="width: ${(data.fire_probability * 100).toFixed(1)}%">
+                                Fire: ${(data.fire_probability * 100).toFixed(1)}%
+                            </div>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-success" style="width: ${(data.no_fire_probability * 100).toFixed(1)}%">
+                                No Fire: ${(data.no_fire_probability * 100).toFixed(1)}%
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Model Information</h6>
+                        <p><strong>Algorithm:</strong> ${data.model_type}</p>
+                        <p><strong>Features:</strong> 353 interpretable features</p>
+                        <small class="text-muted">
+                            This model analyzes color patterns, texture features, and fire-specific characteristics to make predictions.
+                        </small>
+                    </div>
+                </div>
+            `;
+        }
+        
+        results.style.display = 'block';
+    }
+});
+</script>
+{% endblock %}

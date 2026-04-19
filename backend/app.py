@@ -87,6 +87,25 @@ def load_all_models():
         models_store['landslide_v2']['ready'] = False
         models_store['landslide_v2']['error'] = str(e)
 
+    # 7. Forest Fire Image Detection
+    try:
+        from feature_extraction import FireImageFeatureExtractor
+        from model_utils import InterpretableFireDetector
+        
+        det = InterpretableFireDetector()
+        det.load_model(os.path.join(MODELS_DIR, 'fire_detection_model.pkl'))
+        sc = joblib.load(os.path.join(MODELS_DIR, 'feature_scaler.pkl'))
+        models_store['forestfire_image'] = {
+            'detector': det,
+            'scaler': sc,
+            'extractor': FireImageFeatureExtractor(),
+            'ready': True
+        }
+        log.info("Forest Fire Image Detection model loaded.")
+    except Exception as e:
+        log.warning(f"Forest Fire Image Detection model not ready: {e}")
+        models_store['forestfire_image'] = {'ready': False, 'error': str(e)}
+
 load_all_models()
 
 def _risk_label(probability: float) -> str:
@@ -254,6 +273,88 @@ def api_login():
         return jsonify({"message": message, "token": token, "username": payload['username']}), 200
     else:
         return jsonify({"error": message}), 401
+
+from agent import run_agent
+
+@app.route("/api/agent/forestfire", methods=["POST"])
+def api_agent_forestfire():
+    payload = request.get_json(silent=True)
+    if not payload or 'latitude' not in payload or 'longitude' not in payload:
+        return jsonify({"error": "Latitude and longitude required"}), 400
+    
+    lat = float(payload['latitude'])
+    lon = float(payload['longitude'])
+    
+    try:
+        steps_log, final_analysis = run_agent(lat, lon)
+        # get image url for visual
+        map_url = f"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/13/{int((lat+90)/180*8192)}/{int((lon+180)/360*8192)}"
+        return jsonify({
+            "steps": steps_log,
+            "final_analysis": final_analysis,
+            "image_url": map_url
+        }), 200
+    except Exception as e:
+        log.exception("Error running agent")
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/predict/forestfire/image', methods=['POST'])
+def api_predict_forestfire_image():
+    if not models_store.get('forestfire_image', {}).get('ready'):
+        return jsonify({'error': 'Image detection model not loaded'}), 503
+        
+    if 'file' not in request.files:
+        return jsonify({'error': 'No file selected'}), 400
+        
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify({'error': 'No file selected'}), 400
+        
+    allowed = {'png', 'jpg', 'jpeg', 'gif', 'bmp'}
+    if not ('.' in file.filename and file.filename.rsplit('.', 1)[1].lower() in allowed):
+        return jsonify({'error': 'Invalid file type. Please upload an image file.'}), 400
+        
+    try:
+        from werkzeug.utils import secure_filename
+        import tempfile
+        import uuid
+        
+        # Save securely
+        ext = file.filename.rsplit('.', 1)[1].lower()
+        temp_filename = f"{uuid.uuid4().hex}.{ext}"
+        filepath = os.path.join(tempfile.gettempdir(), temp_filename)
+        file.save(filepath)
+        
+        det = models_store['forestfire_image']['detector']
+        sc = models_store['forestfire_image']['scaler']
+        extractor = models_store['forestfire_image']['extractor']
+        
+        # Extract features
+        features = extractor.extract_all_features(filepath)
+        if features is None:
+            if os.path.exists(filepath): os.remove(filepath)
+            return jsonify({'error': 'Could not process the image features (possibly invalid CV2 stream)'}), 500
+            
+        features_scaled = sc.transform(features.reshape(1, -1))
+        prediction = det.predict_single(features_scaled)
+        explanation = det.get_model_explanation()
+        
+        # Clean up
+        if os.path.exists(filepath):
+            os.remove(filepath)
+            
+        return jsonify({
+            'success': True,
+            'prediction': prediction['prediction_label'],
+            'confidence': round(prediction['confidence'], 3),
+            'fire_probability': round(prediction['fire_probability'], 3),
+            'no_fire_probability': round(prediction['no_fire_probability'], 3),
+            'model_type': det.best_model_name.replace('_', ' ').title(),
+            'explanation': explanation
+        }), 200
+    except Exception as e:
+        log.exception("Error analyzing image")
+        return jsonify({'error': f'Error processing image: {str(e)}'}), 500
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))

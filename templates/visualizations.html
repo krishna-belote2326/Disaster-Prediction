@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Model Visualizations - Forest Fire Detection{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card mb-4">
+            <div class="card-header text-center">
+                <h2><i class="fas fa-chart-bar"></i> Model Visualizations</h2>
+                <p class="mb-0">Interpretable insights into the fire detection model</p>
+            </div>
+            <div class="card-body">
+                {% if visualizations %}
+                    <div class="row">
+                        {% for viz in visualizations %}
+                        <div class="col-lg-6 mb-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5>{{ viz.name }}</h5>
+                                </div>
+                                <div class="card-body text-center">
+                                    <img src="{{ url_for('model_file', filename=viz.filename) }}" 
+                                         class="img-fluid" 
+                                         alt="{{ viz.name }}"
+                                         style="max-height: 400px; border-radius: 10px;">
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-info text-center">
+                        <i class="fas fa-info-circle fa-2x mb-3"></i>
+                        <h5>No Visualizations Available</h5>
+                        <p>Train the model first to generate visualizations:</p>
+                        <code>python train_model.py</code>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Model Explanation Card -->
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-lightbulb"></i> Understanding the Visualizations</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6><i class="fas fa-table"></i> Confusion Matrix</h6>
+                        <p>Shows how well the model distinguishes between fire and no-fire images. Perfect predictions would show high numbers on the diagonal.</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6><i class="fas fa-chart-line"></i> Feature Importance</h6>
+                        <p>Displays which image features (color, texture, edges) are most important for fire detection decisions.</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6><i class="fas fa-sitemap"></i> Decision Tree</h6>
+                        <p>Visual representation of how the decision tree model makes predictions based on feature thresholds.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

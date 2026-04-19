@@ -7,6 +7,7 @@ import Tsunami from './pages/Tsunami';
 import Landslide from './pages/Landslide';
 import LandslideV2 from './pages/LandslideV2';
 import ForestFire from './pages/ForestFire';
+import AgenticForestFire from './pages/AgenticForestFire';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -17,6 +18,7 @@ const DISASTERS = [
     { path: '/tsunami',      label: 'Tsunami',       icon: Waves,     color: 'cyan',   rgb: '34,211,238'  },
     { path: '/landslidev2',  label: 'Landslides',    icon: Mountain,  color: 'orange', rgb: '251,146,60'  },
     { path: '/forestfire',   label: 'Forest Fire',   icon: Flame,     color: 'rose',   rgb: '251,113,133' },
+    { path: '/agentic-fire', label: 'Agentic Fire',  icon: Flame,     color: 'purple', rgb: '168,85,247' },
 ];
 
 function AnimatedBackground() {
@@ -260,6 +262,7 @@ function DashboardLayout() {
                         <Route path="/landslide" element={<Landslide />} />
                         <Route path="/landslidev2" element={<LandslideV2 />} />
                         <Route path="/forestfire" element={<ForestFire />} />
+                        <Route path="/agentic-fire" element={<AgenticForestFire />} />
                         <Route path="/" element={<Navigate to="/dashboard" replace />} />
                     </Routes>
                 </div>
