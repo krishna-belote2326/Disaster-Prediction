@@ -1,19 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation, Navigate, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, CloudRain, Zap, Waves, Mountain, Flame, ShieldAlert, Activity, ArrowRight, LogOut } from 'lucide-react';
-import Flood from './pages/Flood';
-import Earthquake from './pages/Earthquake';
-import Tsunami from './pages/Tsunami';
-import Landslide from './pages/Landslide';
-import LandslideV2 from './pages/LandslideV2';
-import ForestFire from './pages/ForestFire';
+import AgenticFlood  from './pages/AgenticFlood';
+import Earthquake    from './pages/Earthquake';
+import Tsunami       from './pages/Tsunami';
+import Landslide     from './pages/Landslide';
+import LandslideV2   from './pages/LandslideV2';
+import ForestFire    from './pages/ForestFire';
 import AgenticForestFire from './pages/AgenticForestFire';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ProtectedRoute from './components/ProtectedRoute';
 
 const DISASTERS = [
-    { path: '/flood',        label: 'Flood Risk',    icon: CloudRain, color: 'indigo', rgb: '96,165,250'  },
+    { path: '/flood',        label: 'Agentic Flood',  icon: CloudRain, color: 'indigo', rgb: '96,165,250'  },
     { path: '/earthquake',   label: 'Earthquake',    icon: Zap,       color: 'amber',  rgb: '251,191,36'  },
     { path: '/tsunami',      label: 'Tsunami',       icon: Waves,     color: 'cyan',   rgb: '34,211,238'  },
     { path: '/landslidev2',  label: 'Landslides',    icon: Mountain,  color: 'orange', rgb: '251,146,60'  },
@@ -256,7 +256,7 @@ function DashboardLayout() {
                 <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10">
                     <Routes>
                         <Route path="/dashboard" element={<Home />} />
-                        <Route path="/flood"     element={<Flood />} />
+                        <Route path="/flood"     element={<AgenticFlood />} />
                         <Route path="/earthquake" element={<Earthquake />} />
                         <Route path="/tsunami"   element={<Tsunami />} />
                         <Route path="/landslide" element={<Landslide />} />

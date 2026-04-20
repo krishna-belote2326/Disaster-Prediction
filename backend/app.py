@@ -10,6 +10,13 @@ Run from project root:
 import os
 import sys
 import logging
+from dotenv import load_dotenv
+
+# Load .env from project root before anything else
+_ENV_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
+load_dotenv(_ENV_PATH)
+log_tmp = logging.getLogger(__name__)
+log_tmp.info("Loaded .env from %s", _ENV_PATH)
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -274,9 +281,83 @@ def api_login():
     else:
         return jsonify({"error": message}), 401
 
-from agent import run_agent
+import threading
+from agent       import run_agent
+from email_alert import send_flood_alert
+
+@app.route("/api/alert/flood", methods=["POST"])
+def api_alert_flood():
+    """
+    Send an HTML flood-risk alert email via Gmail SMTP (async background thread).
+
+    Expected JSON body:
+    {
+        "recipient_email": "someone@example.com",
+        "recipient_name" : "John",          (optional)
+        "risk_level"     : "High",
+        "probability"    : 0.82,
+        "location"       : "Mumbai, India", (optional)
+        "features"       : {                (optional)
+            "CoastalVulnerability": 12,
+            ...
+        }
+    }
+    """
+    payload = request.get_json(silent=True)
+    if not payload:
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    recipient_email = payload.get("recipient_email", "").strip()
+    if not recipient_email:
+        return jsonify({"error": "recipient_email is required."}), 400
+
+    # Capture all args before releasing the request context
+    alert_kwargs = dict(
+        recipient_email = recipient_email,
+        recipient_name  = payload.get("recipient_name", "User"),
+        risk_level      = payload.get("risk_level",     "Unknown"),
+        probability     = float(payload.get("probability", 0.0)),
+        location        = payload.get("location",       "Monitored Region"),
+        features        = payload.get("features",       {}),
+    )
+
+    def _send():
+        result = send_flood_alert(**alert_kwargs)
+        if result["success"]:
+            log.info("Async flood alert sent to %s", recipient_email)
+        else:
+            log.error("Async flood alert FAILED for %s: %s", recipient_email, result.get("error"))
+
+    t = threading.Thread(target=_send, daemon=True)
+    t.start()
+
+    return jsonify({"message": f"Flood alert queued for {recipient_email}. Email will arrive shortly!"}), 200
+
+from flood_live import analyze_flood_location
+
+@app.route("/api/flood/location", methods=["POST"])
+def api_flood_location():
+    """
+    Agentic flood analysis for a named location.
+    Body: { "city": "Mumbai" }
+    Runs: geocode → live weather → ML prediction → auto email
+    """
+    payload = request.get_json(silent=True)
+    if not payload or not payload.get("city", "").strip():
+        return jsonify({"error": "city is required."}), 400
+
+    city = payload["city"].strip()
+    try:
+        result = analyze_flood_location(city, models_store, send_flood_alert)
+        if "error" in result:
+            return jsonify(result), 400
+        return jsonify(result), 200
+    except Exception as e:
+        log.exception("Flood location analysis failed")
+        return jsonify({"error": str(e)}), 500
 
 @app.route("/api/agent/forestfire", methods=["POST"])
+
 def api_agent_forestfire():
     payload = request.get_json(silent=True)
     if not payload or 'latitude' not in payload or 'longitude' not in payload:

@@ -6,6 +6,8 @@ import {
     CheckCircle2,
     Info,
     Loader2,
+    Mail,
+    Send,
     ShieldAlert,
     TrendingUp,
     WifiOff,
@@ -117,6 +119,11 @@ export default function DisasterPredictor({
     const [mounted, setMounted]       = useState(false);
     const [retrying, setRetrying]     = useState(false);
 
+    // Email alert state (flood only)
+    const [alertEmail,  setAlertEmail]  = useState('');
+    const [alertSending, setAlertSending] = useState(false);
+    const [alertResult,  setAlertResult]  = useState(null); // { ok: bool, msg: string }
+
     const c = COLOR_MAP[themeColor] || COLOR_MAP.blue;
 
     const runHealthCheck = useCallback(async (isManual = false) => {
@@ -150,6 +157,7 @@ export default function DisasterPredictor({
     const handlePredict = async () => {
         setLoading(true);
         setError(null);
+        setAlertResult(null);
         try {
             const res = await predictDisaster(disasterType, features);
             setPrediction(res);
@@ -157,6 +165,36 @@ export default function DisasterPredictor({
             setError(err.message);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleSendFloodAlert = async () => {
+        if (!alertEmail.trim()) return;
+        setAlertSending(true);
+        setAlertResult(null);
+        try {
+            const res = await fetch('http://127.0.0.1:5000/api/alert/flood', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    recipient_email: alertEmail.trim(),
+                    recipient_name:  alertEmail.split('@')[0],
+                    risk_level:      prediction?.risk_level  || 'Unknown',
+                    probability:     prediction?.probability || 0,
+                    location:        'Monitored Region',
+                    features,
+                }),
+            });
+            const data = await res.json();
+            if (res.ok) {
+                setAlertResult({ ok: true,  msg: 'Alert email sent successfully! ✅' });
+            } else {
+                setAlertResult({ ok: false, msg: data.error || 'Failed to send alert.' });
+            }
+        } catch (e) {
+            setAlertResult({ ok: false, msg: 'Network error – backend unreachable.' });
+        } finally {
+            setAlertSending(false);
         }
     };
 
@@ -514,6 +552,76 @@ export default function DisasterPredictor({
                                             </span>
                                         </div>
                                     </div>
+
+                                    {/* ── Flood Email Alert Panel ── */}
+                                    {disasterType === 'flood' && (
+                                        <div
+                                            className="rounded-2xl border overflow-hidden"
+                                            style={{
+                                                background: 'linear-gradient(145deg,rgba(30,41,59,0.8),rgba(15,23,42,0.9))',
+                                                borderColor: `rgba(${themeRgb},0.25)`,
+                                                boxShadow: `0 0 20px rgba(${themeRgb},0.08)`,
+                                                animation: 'fadeInUp 0.5s 0.2s ease both'
+                                            }}
+                                        >
+                                            {/* strip */}
+                                            <div className="h-0.5 w-full" style={{ background: `linear-gradient(90deg,transparent,rgba(${themeRgb},0.7),transparent)` }} />
+
+                                            <div className="p-5">
+                                                <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2 mb-4">
+                                                    <Mail className="w-4 h-4" style={{ color: `rgb(${themeRgb})` }} />
+                                                    Send Flood Risk Alert
+                                                </h3>
+
+                                                <p className="text-xs text-slate-500 mb-3 leading-relaxed">
+                                                    Deliver a detailed HTML alert email with the current risk report to any recipient.
+                                                </p>
+
+                                                <div className="flex gap-2">
+                                                    <input
+                                                        type="email"
+                                                        placeholder="recipient@example.com"
+                                                        value={alertEmail}
+                                                        onChange={e => { setAlertEmail(e.target.value); setAlertResult(null); }}
+                                                        className="flex-1 text-sm px-3 py-2.5 rounded-xl outline-none text-slate-200 placeholder-slate-600"
+                                                        style={{
+                                                            background: 'rgba(15,23,42,0.8)',
+                                                            border: `1px solid rgba(${themeRgb},0.25)`,
+                                                        }}
+                                                    />
+                                                    <button
+                                                        onClick={handleSendFloodAlert}
+                                                        disabled={alertSending || !alertEmail.trim()}
+                                                        className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-white text-sm font-bold transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                                                        style={{
+                                                            background: `linear-gradient(135deg,rgba(${themeRgb},0.75),rgba(${c.glow},0.9))`,
+                                                            border: `1px solid rgba(${themeRgb},0.35)`,
+                                                            boxShadow: alertSending ? 'none' : `0 0 16px rgba(${themeRgb},0.25)`,
+                                                        }}
+                                                    >
+                                                        {alertSending
+                                                            ? <Loader2 className="w-4 h-4 animate-spin" />
+                                                            : <Send className="w-4 h-4" />
+                                                        }
+                                                        {alertSending ? 'Sending…' : 'Send'}
+                                                    </button>
+                                                </div>
+
+                                                {alertResult && (
+                                                    <div
+                                                        className={`mt-3 text-xs px-3 py-2 rounded-lg flex items-center gap-2 ${alertResult.ok ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20' : 'text-red-400 bg-red-500/10 border border-red-500/20'}`}
+                                                        style={{ animation: 'fadeInUp 0.3s ease both' }}
+                                                    >
+                                                        {alertResult.ok
+                                                            ? <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                                                            : <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                                                        }
+                                                        {alertResult.msg}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>
