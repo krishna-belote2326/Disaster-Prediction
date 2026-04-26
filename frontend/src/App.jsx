@@ -14,11 +14,11 @@ import ProtectedRoute from './components/ProtectedRoute';
 
 const DISASTERS = [
     { path: '/flood',        label: 'Agentic Flood',  icon: CloudRain, color: 'indigo', rgb: '96,165,250'  },
+    { path: '/agentic-fire', label: 'Agentic Fire',  icon: Flame,     color: 'purple', rgb: '168,85,247' },
+    { path: '/forestfire',   label: 'Forest Fire',   icon: Flame,     color: 'rose',   rgb: '251,113,133' },
     { path: '/earthquake',   label: 'Earthquake',    icon: Zap,       color: 'amber',  rgb: '251,191,36'  },
     { path: '/tsunami',      label: 'Tsunami',       icon: Waves,     color: 'cyan',   rgb: '34,211,238'  },
     { path: '/landslidev2',  label: 'Landslides',    icon: Mountain,  color: 'orange', rgb: '251,146,60'  },
-    { path: '/forestfire',   label: 'Forest Fire',   icon: Flame,     color: 'rose',   rgb: '251,113,133' },
-    { path: '/agentic-fire', label: 'Agentic Fire',  icon: Flame,     color: 'purple', rgb: '168,85,247' },
 ];
 
 function AnimatedBackground() {

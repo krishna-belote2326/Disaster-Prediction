@@ -10,6 +10,7 @@ Run from project root:
 import os
 import sys
 import logging
+import math
 from dotenv import load_dotenv
 
 # Load .env from project root before anything else
@@ -240,10 +241,30 @@ def predict(disaster="flood"):
             probability = max(0.01, min(0.99, probability))
             prediction = 1 if probability >= 0.30 else 0
 
+        elif disaster == "tsunami" and "data" in payload:
+            # Fix the "hard step" behavior (e.g. 6.9 vs 7.0) by blending ML with a logistic sigmoid
+            d = payload["data"]
+            mag = float(d.get("EQ_MAGNITUDE", 5.0))
+            depth = float(d.get("EQ_DEPTH", 20.0))
+            
+            # Logistic sigmoid centered at 6.75 (midpoint of transition zone)
+            # k=2.5 provides a smooth curve where 6.9 is Moderate and 7.5+ is High/Very High
+            mag_risk = 1 / (1 + math.exp(-2.5 * (mag - 6.75)))
+            
+            # Depth risk: shallow is worse. 100% at 0km, 0% at 150km
+            depth_risk = 1.0 - max(0.01, min(0.99, depth / 150.0))
+            
+            # Physical probability (85% mag importance, 15% depth importance)
+            physical_prob = (0.85 * mag_risk) + (0.15 * depth_risk)
+            
+            # Final blend: 30% ML + 70% Physical (Physical anchors the result to reality)
+            probability = (0.3 * ml_prob) + (0.7 * physical_prob)
+            probability = max(0.01, min(0.99, probability))
+            prediction = 1 if probability >= 0.40 else 0
+            log.info(f"[Tsunami Engine] Mag: {mag}, Depth: {depth} -> ML: {ml_prob:.2f}, Physical: {physical_prob:.2f}, Combined: {probability:.2f}")
         else:
             prediction = ml_pred
             probability = ml_prob
-            
         risk_level = _risk_label(probability)
 
         return jsonify({
@@ -333,22 +354,50 @@ def api_alert_flood():
 
     return jsonify({"message": f"Flood alert queued for {recipient_email}. Email will arrive shortly!"}), 200
 
-from flood_live import analyze_flood_location
+from flood_live import analyze_flood_location, get_osm_layers
+
+@app.route("/api/flood/osm-layers", methods=["GET"])
+def api_flood_osm_layers():
+    """
+    Fetch live OSM river + village layers for the map viewport.
+    Query params: lat, lon, radius (km, optional, default 50)
+    """
+    try:
+        lat    = float(request.args.get("lat", 0))
+        lon    = float(request.args.get("lon", 0))
+        radius = float(request.args.get("radius", 50))
+        radius = max(10, min(radius, 100))  # clamp 10-100 km
+        if lat == 0 and lon == 0:
+            return jsonify({"error": "lat and lon are required"}), 400
+        result = get_osm_layers(lat, lon, radius_km=radius)
+        return jsonify(result), 200
+    except Exception as e:
+        log.exception("OSM layers fetch failed")
+        return jsonify({"error": str(e)}), 500
 
 @app.route("/api/flood/location", methods=["POST"])
 def api_flood_location():
     """
-    Agentic flood analysis for a named location.
-    Body: { "city": "Mumbai" }
-    Runs: geocode → live weather → ML prediction → auto email
+    Agentic flood analysis for a named location or lat/lon coordinates.
+    Body: { "city": "Mumbai", "lat": 19.07, "lon": 72.87 }
     """
     payload = request.get_json(silent=True)
-    if not payload or not payload.get("city", "").strip():
-        return jsonify({"error": "city is required."}), 400
+    if not payload:
+        return jsonify({"error": "Payload is required."}), 400
 
-    city = payload["city"].strip()
+    city = payload.get("city", "").strip()
+    lat = payload.get("lat")
+    lon = payload.get("lon")
+    
+    if not city and (lat is None or lon is None):
+        return jsonify({"error": "city or lat/lon coordinates are required."}), 400
+
     try:
-        result = analyze_flood_location(city, models_store, send_flood_alert)
+        # Convert lat/lon if they exist
+        if lat is not None and lon is not None:
+            lat, lon = float(lat), float(lon)
+            
+        result = analyze_flood_location(city, lat, lon, models_store, send_flood_alert)
         if "error" in result:
             return jsonify(result), 400
         return jsonify(result), 200

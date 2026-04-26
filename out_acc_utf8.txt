@@ -1,0 +1,74 @@
+﻿
+≡ƒöÑ Starting Disaster Prediction Model Training...
+
+=======================================================
+  TRAINING: Earthquake Risk Model
+=======================================================
+  Dataset size: 782 | Class balance ΓÇö High Risk: 283 (36.2%)
+  Test Accuracy : 100.00%
+              precision    recall  f1-score   support
+
+    Low Risk       1.00      1.00      1.00       100
+   High Risk       1.00      1.00      1.00        57
+
+    accuracy                           1.00       157
+   macro avg       1.00      1.00      1.00       157
+weighted avg       1.00      1.00      1.00       157
+
+  Γ£ô Earthquake model saved.
+
+
+=======================================================
+  TRAINING: Forest Fire Model
+=======================================================
+  Dataset size: 517 | Fire happened: 270 (52.2%)
+  Test Accuracy : 63.46%
+              precision    recall  f1-score   support
+
+     No Fire       0.63      0.58      0.60        50
+        Fire       0.64      0.69      0.66        54
+
+    accuracy                           0.63       104
+   macro avg       0.63      0.63      0.63       104
+weighted avg       0.63      0.63      0.63       104
+
+  Γ£ô Forest Fire model saved.
+
+
+=======================================================
+  TRAINING: Landslide Risk Model
+=======================================================
+  Combined Dataset size: 3384 | Landslide Risk Target Balance: 1692 / 3384
+  Test Accuracy : 100.00%
+                precision    recall  f1-score   support
+
+          Safe       1.00      1.00      1.00       339
+Landslide Risk       1.00      1.00      1.00       338
+
+      accuracy                           1.00       677
+     macro avg       1.00      1.00      1.00       677
+  weighted avg       1.00      1.00      1.00       677
+
+  Γ£ô Landslide model saved.
+
+
+=======================================================
+  TRAINING: Tsunami Risk Model
+=======================================================
+  Dataset size: 889 | High Risk (M>=7.0): 574 (64.6%)
+  Test Accuracy : 100.00%
+              precision    recall  f1-score   support
+
+    Low Risk       1.00      1.00      1.00        63
+   High Risk       1.00      1.00      1.00       115
+
+    accuracy                           1.00       178
+   macro avg       1.00      1.00      1.00       178
+weighted avg       1.00      1.00      1.00       178
+
+  Γ£ô Tsunami model saved.
+
+
+Γ£à All Non-Flood models trained and saved successfully!
+   ΓåÆ Run 'python backend/app.py' to start the API server.
+

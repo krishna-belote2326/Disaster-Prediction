@@ -1,0 +1,38 @@
+﻿
+=== Low Risk (prob=0.0000) ===
+  Rainfall_mm: 80.18
+  Slope_Angle: 7.0
+  Soil_Saturation: 0.28
+  Vegetation_Cover: 0.5
+  Earthquake_Activity: 0.34
+  Proximity_to_Water: 1.29
+  Soil_Type_Gravel: 0.0
+  Soil_Type_Sand: 1.0
+  Soil_Type_Silt: 0.0
+
+=== Moderate Risk: NOT FOUND IN DATASET ===
+
+=== High Risk: NOT FOUND IN DATASET ===
+
+=== Very High Risk (prob=1.0000) ===
+  Rainfall_mm: 206.18
+  Slope_Angle: 58.28
+  Soil_Saturation: 0.89
+  Vegetation_Cover: 0.34
+  Earthquake_Activity: 4.39
+  Proximity_to_Water: 0.1
+  Soil_Type_Gravel: 0.0
+  Soil_Type_Sand: 0.0
+  Soil_Type_Silt: 0.0
+
+--- Probability distribution quantiles ---
+count    2000.000000
+mean        0.500012
+std         0.499811
+min         0.000000
+25%         0.000000
+50%         0.502500
+75%         1.000000
+max         1.000000
+Name: prob, dtype: float64
+Unique prob values (sample): [0.0, 0.0025, 0.005, 0.01, 0.0175, 0.018333333333333333, 0.028333333333333332, 0.035, 0.04, 0.055]
